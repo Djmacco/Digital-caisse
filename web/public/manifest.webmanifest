@@ -1,0 +1,12 @@
+{
+  "name": "Digi-Caisse — Gestion d’entreprise",
+  "short_name": "Digi-Caisse",
+  "description": "Gérez Caisse, Encours float, reçus, formules et synchronisation depuis votre téléphone.",
+  "lang": "fr-CM",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#ffffff",
+  "icons": [{"src":"/icons/digi-caisse.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

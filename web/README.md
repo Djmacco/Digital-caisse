@@ -22,7 +22,7 @@ Never put a Supabase service-role key or Fapshi secret in this file.
 
 ## Vercel deployment
 
-Import the repository into Vercel and set **Root Directory** to `web`. Vercel will use `npm run build` and `dist`. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as project environment variables, then deploy. Set the resulting HTTPS web URL in the desktop `.env` as `VITE_MOBILE_VIEWER_URL` and rebuild the desktop to refresh its QR code. The web app can be installed from the browser menu on supported phones.
+Import the repository into Vercel and set **Root Directory** to the repository root (`.`). The root `vercel.json` runs `npm run build:web` and publishes `web/dist`. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as Vercel project environment variables, then deploy. Set the resulting HTTPS web URL in the desktop `.env` as `VITE_MOBILE_VIEWER_URL` and rebuild the desktop to refresh its QR code. The web app can be installed from the browser menu on supported phones.
 
 Apply the repository Supabase migrations in timestamp order, including `202611140001_active_subscription_data_access.sql` and `202611180001_mobile_realtime_publication.sql`. The last migration enables row-change broadcasts. Sign in to the same account in web and desktop; while both are online, web edits are sent to Supabase and the desktop receives them through Realtime then runs its existing conflict-aware sync. Desktop-originated synchronized changes are also received by the web app. Browser data entry still saves to browser local storage first and queues sync if offline.
 

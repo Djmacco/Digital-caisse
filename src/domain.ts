@@ -1,6 +1,9 @@
 export type SyncStatus = 'PENDING_SYNC' | 'SYNCED' | 'CONFLICT';
 export type Caisse = { id: string; numero: number; date: string; noms: string; localites: string; sim: string; numeroAgent: string; cash: number; momo: number; total: number; decaissementCash: number; decaissementMomo: number; decaissements: number; soldeCash: number; soldeMomo: number; solde: number; observations: string; syncStatus: SyncStatus; updatedAt: string };
 export type FloatRecord = { id: string; numero: number; date: string; noms: string; numeros: string; appro: number; versements: number; soldes: number; syncStatus: SyncStatus; updatedAt: string };
+export const MANUAL_REPORT_MARKER='__MANUAL_REPORT_ROW__';
+export const MANUAL_REPORT_CATEGORIES=['TABLEAU DES ENCOURS','DESTOCKAGE','ACHAT EVD','BANK','COMMISSIONS'] as const;
+export const isManualReportRow=(row:Pick<Caisse,'sim'>)=>row.sim===MANUAL_REPORT_MARKER;
 export const money = (n: number) => new Intl.NumberFormat('fr-FR').format(n).replace(/\u202f/g, ' ');
 export const day = () => new Date().toISOString().slice(0, 10);
 

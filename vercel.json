@@ -1,5 +1,10 @@
 {
+  "installCommand": "npm install",
+  "buildCommand": "npm run build:web",
+  "outputDirectory": "web/dist",
   "rewrites": [
+    { "source": "/pwa", "destination": "/index.html" },
+    { "source": "/pwa/:path*", "destination": "/index.html" },
     { "source": "/mobile", "destination": "/index.html" },
     { "source": "/mobile/:path*", "destination": "/index.html" }
   ]

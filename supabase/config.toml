@@ -6,7 +6,7 @@ verify_jwt = true
 [functions.verify-subscription]
 verify_jwt = true
 
-[functions.notchpay-webhook]
-# NotchPay calls this endpoint without a Supabase user JWT. The handler verifies
-# the referenced payment directly against NotchPay before changing entitlement.
+[functions.fapshi-webhook]
+# Fapshi calls this endpoint without a Supabase user JWT. The handler checks
+# the configured webhook secret and verifies the transaction before activation.
 verify_jwt = false

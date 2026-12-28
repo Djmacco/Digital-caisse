@@ -14,20 +14,16 @@ Create the local configuration file:
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and set these values:
+Edit `.env` and set only these public desktop values:
 
 ```dotenv
 # Safe to expose in the Tauri desktop build
 VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_or_publishable_key
 
-# Server-side values: set them as Supabase Edge Function secrets only
-NOTCHPAY_API_URL=https://api.notchpay.co
-NOTCHPAY_API_KEY=your_notchpay_secret_api_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 ```
 
-`NOTCHPAY_API_URL` defaults to `https://api.notchpay.co` when it is absent. Do not rename payment or service-role settings to `VITE_*`; Vite would expose them to the desktop client.
+Set Fapshi API credentials, its webhook secret, and the Supabase service-role key as Supabase Edge Function secrets only. They are not needed in the desktop `.env` and must never be exposed through a `VITE_*` variable.
 
 ## Install and run the desktop application
 
@@ -56,17 +52,15 @@ npm run tauri build
 
 Generated installers are placed under `src-tauri\\target\\release\\bundle`.
 
-## Mobile transaction viewer (Vercel)
+## Standalone Web PWA
 
-The `/mobile` route is a responsive, read-only portal for the same Supabase account. It supports Caisse/Float browsing, month and name filtering, and browser print-to-PDF on a phone. The QR code in **Configuration → Données et abonnement** opens this route; users still sign in, and the portal only loads data for an active, unexpired subscription.
+The installable web application lives in the separate [`web`](web) folder. It mounts the same two workflows as the desktop app: Caisse and Encours float, with Excel import/export and account synchronization. Its phone navigation uses a bottom bar. Follow [web/README.md](web/README.md) to run it locally or deploy it to Vercel with **Root Directory** set to `web`. Add only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to Vercel.
 
-1. In Vercel, import this repository with the project root set to this folder, build command `npm run build`, and output directory `dist`.
-2. Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_MOBILE_VIEWER_URL=https://YOUR_VERCEL_DOMAIN/mobile` to the Vercel project. These are frontend settings; never add a service-role key or NotchPay secret to a `VITE_` variable. Redeploy after changing environment variables.
-3. In Supabase Authentication URL settings, set the deployed site URL and allow the Vercel domain for sign-in links.
-4. Apply the SQL migrations in timestamp order. In particular, make sure `202610310001_caisse_separate_disbursements.sql` and `202611140001_active_subscription_data_access.sql` are applied to the same Supabase project. The latter makes active subscription status a database security rule for both Caisse and Float cloud records.
-5. Put the same `VITE_MOBILE_VIEWER_URL` value in the desktop `.env` and rebuild the Tauri installer so its QR code points to the deployed portal.
+Apply the SQL migrations in timestamp order, including `202610310001_caisse_separate_disbursements.sql`, `202611140001_active_subscription_data_access.sql`, and `202611180001_mobile_realtime_publication.sql`. The latter enables database change events for both transaction tables.
 
-The desktop syncs at sign-in/reconnect and every 10 minutes while it is open, online, and the signed-in account has an active subscription. It cannot upload local-only records while the desktop is closed. The mobile portal reads the latest cloud copy; tap refresh after a sync interval if you want to fetch newer records.
+The desktop app's **Synchronisation** settings show a QR code for [Digi-Caisse Web](https://digital-caisse.vercel.app/). Scan it with a phone camera to open the web app. On Android, install it from Chrome's app menu; on iPhone, use Safari's **Share → Add to Home Screen**.
+
+For live two-way sync, both apps must be online and signed in to the same active subscribed account. The web app saves changes to browser local storage first, then synchronizes when online. Cloud changes arrive on the connected desktop through Supabase Realtime and the existing conflict-aware local sync engine. Local desktop edits remain on that device until it can sync.
 
 ## Local ledger rules
 
@@ -95,14 +89,16 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 ```
 
-`db push` applies `supabase/migrations/202609300001_core_cloud.sql`, including the tables, Row Level Security policies, and idempotent subscription activation function.
+`db push` applies every pending migration in timestamp order, including the ledger tables, Row Level Security policies, subscription activation, split cash/MOMO disbursements, paid-subscription enforcement, and mobile Realtime publication.
 
 Set server secrets. Copy each value from `.env`; use your actual values in place of the placeholders:
 
 ```powershell
-npx supabase secrets set --project-ref YOUR_PROJECT_REF NOTCHPAY_API_URL=https://api.notchpay.co
-npx supabase secrets set --project-ref YOUR_PROJECT_REF NOTCHPAY_API_KEY=YOUR_NOTCHPAY_SECRET_API_KEY
-npx supabase secrets set --project-ref YOUR_PROJECT_REF SUPABASE_SERVICE_ROLE_KEY=YOUR_SUPABASE_SERVICE_ROLE_KEY
+npx supabase secrets set --project-ref YOUR_PROJECT_REF FAPSHI_API_URL=https://live.fapshi.com
+npx supabase secrets set --project-ref YOUR_PROJECT_REF FAPSHI_API_USER=YOUR_FAPSHI_API_USER
+npx supabase secrets set --project-ref YOUR_PROJECT_REF FAPSHI_API_KEY=YOUR_FAPSHI_SECRET_API_KEY
+npx supabase secrets set --project-ref YOUR_PROJECT_REF FAPSHI_WEBHOOK_SECRET=YOUR_FAPSHI_WEBHOOK_SECRET
+npx supabase secrets set --project-ref YOUR_PROJECT_REF SERVICE_ROLE_KEY=YOUR_SUPABASE_SERVICE_ROLE_KEY
 ```
 
 `SUPABASE_URL` and `SUPABASE_ANON_KEY` are provided to deployed Edge Functions by Supabase. Do not add either secret key to the app source or a `VITE_*` setting.
@@ -112,16 +108,18 @@ Deploy the payment functions:
 ```powershell
 npx supabase functions deploy start-subscription --project-ref YOUR_PROJECT_REF
 npx supabase functions deploy verify-subscription --project-ref YOUR_PROJECT_REF
-npx supabase functions deploy notchpay-webhook --project-ref YOUR_PROJECT_REF
+npx supabase functions deploy fapshi-webhook --project-ref YOUR_PROJECT_REF
 ```
 
-Configure Supabase Auth to enable email/password sign-in and add your approved production redirect URL. In the NotchPay merchant dashboard, create a `payment.complete` webhook pointing to:
+Configure Supabase Auth to enable email/password sign-in and add your approved production redirect URL. In your Fapshi service settings, configure the HTTPS webhook URL and the same webhook secret as `FAPSHI_WEBHOOK_SECRET`:
 
 ```text
-https://YOUR_PROJECT_REF.supabase.co/functions/v1/notchpay-webhook
+https://YOUR_PROJECT_REF.supabase.co/functions/v1/fapshi-webhook
 ```
 
-The function treats the webhook as a hint and verifies the canonical payment with NotchPay before activating. The desktop's **Vérifier paiement** action also requests server-side verification; returning from the hosted payment page never activates an entitlement.
+The webhook is only a notification; the Edge Function fetches the canonical Fapshi transaction status and confirms the 25,000 XAF amount and internal payment reference before activating the subscription. The desktop's **Vérifier paiement** action uses that same server-side verification. The annual paid period begins after the verified payment, not when the app is installed.
+
+Fapshi Direct Pay must be enabled for your service before live mobile money prompts will work. Fapshi notes that Direct Pay can be off by default for live services; complete sandbox testing and request activation from Fapshi support if needed.
 
 ### Local Supabase migration testing
 
@@ -139,10 +137,10 @@ Stop the local stack when finished:
 npx supabase stop
 ```
 
-The desktop only receives the Supabase public key. Row Level Security scopes ledger rows to the authenticated account. NotchPay API credentials and Supabase service-role credentials are used only by server-side Edge Functions.
+The desktop only receives the Supabase public key. Row Level Security scopes ledger rows to the authenticated account. Fapshi API credentials and Supabase service-role credentials are used only by server-side Edge Functions.
 
 ## Current integration boundary
 
-Payment and sync actions require an operator-owned Supabase project, Auth configuration, NotchPay merchant credentials, deployment, and callback/webhook URLs. Until those are configured, the UI reports that cloud is unconfigured and retains local operation. Do not ship a production build before deploying and reviewing the server functions, configuring secrets/redirects, and running a real NotchPay sandbox verification.
+Payment and sync actions require an operator-owned Supabase project, Auth configuration, Fapshi service credentials, Edge Function deployment, and webhook configuration. Until these are configured, the UI reports that cloud is unconfigured and retains local operation. Supabase grants existing accounts without a subscription record 11 months of included access from rollout, and new accounts receive 11 months from signup; this is enforced by the database and is not displayed as a trial. Verified payments then activate a paid 12-month term. Use Fapshi sandbox credentials and `https://sandbox.fapshi.com` for integration testing before switching to live credentials and `https://live.fapshi.com`.
 
 The browser speech-recognition adapter is a small convenience for dictating a CASH entry; it is not the full AI command processor. It pre-fills the normal form and requires the operator to review and save.

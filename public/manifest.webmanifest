@@ -1,0 +1,14 @@
+{
+  "name": "Digi-Caisse — Gestion mobile",
+  "short_name": "Digi-Caisse",
+  "description": "Gérez vos registres Caisse et Encours float depuis votre téléphone.",
+  "lang": "fr-CM",
+  "start_url": "/pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/digi-caisse.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

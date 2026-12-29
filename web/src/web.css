@@ -13,3 +13,6 @@ body.pwa-app .mobile-qr-card{display:none}
 /* Phone widths down to 320px: avoid page overflow and stack receipt details cleanly. */
 body.pwa-app{min-width:320px}
 @media(max-width:480px){body.pwa-app .receipt-fields.two{grid-template-columns:minmax(0,1fr)}body.pwa-app .receipt-form{padding:14px}body.pwa-app .metric-card strong{font-size:clamp(10px,3.5vw,14px)}body.pwa-app .pwa-more-sheet{padding-left:16px;padding-right:16px}}
+
+/* Keep settings actions reachable above the mobile keyboard and safe-area inset. */
+@media(max-width:1099px){body.pwa-app .settings-modal{height:92dvh;max-height:92dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding-bottom:calc(12px + env(safe-area-inset-bottom))}body.pwa-app .settings-modal-heading{flex:none}body.pwa-app .settings-modal .settings-tabs{flex:1;min-height:0;overflow:hidden;margin-top:14px}body.pwa-app .settings-tab-list{flex:none;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}body.pwa-app .settings-tab-content{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 3px calc(22px + env(safe-area-inset-bottom))}}
